@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Build and packaging output
+dist/
+build/
+out/
+release/
+releases/
+*.asar
+
+# Test and coverage output
+coverage/
+.nyc_output/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Electron/user data accidentally created in the project
+risk-manager-data.json
+risk-manager-data.json.*
+*.broken
+*.tmp
+
+# Cache directories
+.cache/
+.parcel-cache/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/

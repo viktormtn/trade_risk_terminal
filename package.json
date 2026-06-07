@@ -1,0 +1,14 @@
+{
+  "name": "trade-risk-manager",
+  "version": "0.1.0",
+  "description": "Desktop risk management app for planned and open trading positions.",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node tests/risk.test.js"
+  },
+  "devDependencies": {
+    "electron": "^42.3.0"
+  }
+}

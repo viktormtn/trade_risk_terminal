@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trade Risk Manager</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <section class="workspace">
+        <header class="app-header">
+          <div>
+            <p class="eyebrow">Trade Risk Manager</p>
+            <h1>Риск-терминал</h1>
+          </div>
+          <div class="header-summary">
+            <div>
+              <span>Депозит</span>
+              <strong id="headerDepositLabel">0 ₽</strong>
+            </div>
+            <div>
+              <span>Риск на сделку</span>
+              <strong id="headerRiskPerTradeLabel">0 ₽</strong>
+            </div>
+            <div id="headerOpenRiskMetric" class="risk-primary">
+              <span>Открытый риск</span>
+              <strong id="openRiskLabel">0 ₽</strong>
+            </div>
+            <div>
+              <span>Реализованный PnL</span>
+              <strong id="realizedPnlLabel">0 ₽</strong>
+            </div>
+          </div>
+        </header>
+
+        <nav class="app-menu" aria-label="Основное меню">
+          <button class="active" type="button" data-app-view="planning">
+            <span>Планирование</span>
+            <small id="planningMenuMeta">0 активных</small>
+          </button>
+          <button type="button" data-app-view="journal">
+            <span>Журнал сделок</span>
+            <small id="journalMenuMeta">0 записей</small>
+          </button>
+        </nav>
+
+        <section id="appLayout" class="layout-grid planning-view">
+          <aside class="sidebar" data-view-panel="planning">
+            <section class="panel config-panel">
+              <div class="panel-heading compact-heading">
+                <div>
+                  <p class="eyebrow">Настройки риска</p>
+                  <h2>Депозит и лимит</h2>
+                </div>
+              </div>
+              <div class="config-fields">
+                <label>
+                  Депозит
+                  <input id="depositInput" type="number" min="1" step="any">
+                </label>
+                <label>
+                  Риск, %
+                  <input id="riskInput" type="number" min="0.01" step="any">
+                </label>
+              </div>
+              <div class="risk-badge">
+                <span>Риск на сделку</span>
+                <strong id="riskSumLabel">0 ₽</strong>
+              </div>
+              <div id="openRiskLimit" class="risk-limit">
+                <div>
+                  <span>Открытый риск / лимит</span>
+                  <strong id="openRiskLimitLabel">0 ₽ / 0 ₽</strong>
+                </div>
+                <div class="risk-meter" aria-hidden="true">
+                  <span id="openRiskMeter"></span>
+                </div>
+              </div>
+              <button id="saveConfigBtn" class="primary wide-action">Сохранить настройки</button>
+            </section>
+
+            <section class="panel positions">
+              <div class="panel-heading compact-heading">
+                <div>
+                  <p class="eyebrow">Открытые позиции</p>
+                  <h2 id="openCountLabel">0 активных</h2>
+                </div>
+              </div>
+              <div id="positionsList" class="positions-list"></div>
+            </section>
+          </aside>
+
+          <div class="content-column">
+            <form id="tradeForm" class="panel planner" data-view-panel="planning">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">План сделки</p>
+                  <h2>Расчёт позиции</h2>
+                </div>
+                <button id="saveTradeBtn" class="primary" type="submit" disabled>Сохранить позицию</button>
+              </div>
+
+              <div class="planner-grid">
+                <section class="form-section">
+                  <h3>Инструмент</h3>
+                  <div class="form-grid">
+                    <label>
+                      Тип инструмента
+                      <select id="instrumentType">
+                        <option value="stock">Акция</option>
+                        <option value="future">Фьючерс MOEX</option>
+                      </select>
+                    </label>
+                    <label>
+                      Направление
+                      <select id="sideInput">
+                        <option value="long">Лонг</option>
+                        <option value="short">Шорт</option>
+                      </select>
+                    </label>
+                    <label class="wide">
+                      Тикер
+                      <div class="ticker-picker">
+                        <div class="ticker-input-row">
+                          <input id="tickerSearchInput" type="text" autocomplete="off" spellcheck="false" placeholder="VK, TATN или Сбер">
+                          <button id="refreshTickersBtn" class="ticker-refresh" type="button" title="Обновить список MOEX" aria-label="Обновить список MOEX">⟳</button>
+                        </div>
+                        <div id="tickerSuggestions" class="ticker-suggestions" hidden></div>
+                        <span id="tickerValidation" class="field-message"></span>
+                        <div class="recent-block">
+                          <span>Недавние</span>
+                          <div id="recentTickers" class="recent-tickers"></div>
+                        </div>
+                      </div>
+                    </label>
+                  </div>
+                </section>
+
+                <section class="form-section">
+                  <h3>Цена и стоп</h3>
+                  <div class="form-grid">
+                    <label class="price-field">
+                      Цена входа
+                      <input id="entryInput" type="number" min="0.0001" step="any" placeholder="300">
+                      <span id="priceStatus" class="price-status"></span>
+                      <span id="entryValidation" class="field-message"></span>
+                    </label>
+                    <label id="stockStopField" class="price-field">
+                      Стоп-лосс
+                      <input id="stopInput" type="number" min="0.0001" step="any" placeholder="285">
+                      <span class="price-status price-status-spacer" aria-hidden="true"></span>
+                      <span id="stopValidation" class="field-message"></span>
+                    </label>
+                    <label id="futureStopField" class="price-field" hidden>
+                      Длина стопа, пунктов
+                      <input id="stopPointsInput" type="number" min="0.0001" step="any" placeholder="200">
+                      <span class="price-status price-status-spacer" aria-hidden="true"></span>
+                      <span id="stopPointsValidation" class="field-message"></span>
+                    </label>
+                    <label class="wide">
+                      Заметка
+                      <input id="noteInput" type="text" maxlength="140" placeholder="План, сетап или причина входа">
+                    </label>
+                  </div>
+                </section>
+              </div>
+
+              <div id="calcResult" class="calc-result muted">
+                Заполните параметры сделки, чтобы увидеть размер позиции.
+              </div>
+              <div id="saveHint" class="save-hint">Сохранение станет доступно после корректного расчёта.</div>
+            </form>
+
+            <section class="panel journal" data-view-panel="journal" hidden>
+              <div class="panel-heading journal-heading">
+                <div>
+                  <p class="eyebrow">Журнал</p>
+                  <h2>История сделок</h2>
+                </div>
+                <div class="journal-tools">
+                  <div class="segmented" aria-label="Фильтр журнала">
+                    <button class="active" type="button" data-journal-filter="all">Все</button>
+                    <button type="button" data-journal-filter="open">Открытые</button>
+                    <button type="button" data-journal-filter="closed">Закрытые</button>
+                  </div>
+                  <span id="storagePath" class="storage-path"></span>
+                </div>
+              </div>
+              <div id="journalList" class="journal-list"></div>
+            </section>
+          </div>
+        </section>
+      </section>
+
+      <dialog id="closeDialog" class="modal">
+        <form id="closeForm" method="dialog">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Фиксация</p>
+              <h2 id="closeTitle">Закрыть часть позиции</h2>
+            </div>
+            <button class="icon-btn" value="cancel" aria-label="Закрыть окно" type="submit">×</button>
+          </div>
+          <div class="form-grid compact">
+            <label>
+              Цена закрытия
+              <input id="closePriceInput" type="number" min="0.0001" step="any" required>
+            </label>
+            <label>
+              Количество
+              <input id="closeQtyInput" type="number" min="1" step="1" required>
+            </label>
+            <div class="quick-qty wide" aria-label="Быстрый выбор количества">
+              <button type="button" data-close-part="25">25%</button>
+              <button type="button" data-close-part="50">50%</button>
+              <button type="button" data-close-part="100">100%</button>
+            </div>
+            <label class="wide">
+              Комментарий
+              <input id="closeNoteInput" type="text" maxlength="140" placeholder="Например: тейк 1 или стоп">
+            </label>
+          </div>
+          <div id="closePreview" class="close-preview"></div>
+          <div id="closeValidation" class="field-message"></div>
+          <div class="modal-actions">
+            <button value="cancel" type="submit">Отмена</button>
+            <button id="confirmCloseBtn" class="primary" value="default" type="button">Сохранить результат</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="deleteDialog" class="modal confirm-modal">
+        <form id="deleteForm" method="dialog">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Удаление</p>
+              <h2 id="deleteTitle">Удалить сделку?</h2>
+            </div>
+            <button class="icon-btn" value="cancel" aria-label="Закрыть окно" type="submit">×</button>
+          </div>
+          <div id="deleteContext" class="delete-context"></div>
+          <div class="modal-actions">
+            <button value="cancel" type="submit">Отмена</button>
+            <button id="confirmDeleteBtn" class="danger-action" value="default" type="button">Удалить сделку</button>
+          </div>
+        </form>
+      </dialog>
+
+      <div id="toast" class="toast" hidden></div>
+    </main>
+    <script src="./app.js"></script>
+  </body>
+</html>

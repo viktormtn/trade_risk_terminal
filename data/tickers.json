@@ -1,0 +1,22 @@
+[
+  { "symbol": "SBER", "name": "Сбербанк", "type": "stock", "market": "MOEX" },
+  { "symbol": "GAZP", "name": "Газпром", "type": "stock", "market": "MOEX" },
+  { "symbol": "LKOH", "name": "Лукойл", "type": "stock", "market": "MOEX" },
+  { "symbol": "ROSN", "name": "Роснефть", "type": "stock", "market": "MOEX" },
+  { "symbol": "NVTK", "name": "Новатэк", "type": "stock", "market": "MOEX" },
+  { "symbol": "GMKN", "name": "Норникель", "type": "stock", "market": "MOEX" },
+  { "symbol": "TATN", "name": "Татнефть", "type": "stock", "market": "MOEX" },
+  { "symbol": "PLZL", "name": "Полюс", "type": "stock", "market": "MOEX" },
+  { "symbol": "YDEX", "name": "Яндекс", "type": "stock", "market": "MOEX" },
+  { "symbol": "OZON", "name": "Ozon", "type": "stock", "market": "MOEX" },
+  { "symbol": "VKCO", "name": "VK", "type": "stock", "market": "MOEX" },
+  { "symbol": "MOEX", "name": "Московская биржа", "type": "stock", "market": "MOEX" },
+  { "symbol": "AFLT", "name": "Аэрофлот", "type": "stock", "market": "MOEX" },
+  { "symbol": "PIKK", "name": "ПИК", "type": "stock", "market": "MOEX" },
+  { "symbol": "MTSS", "name": "МТС", "type": "stock", "market": "MOEX" },
+  { "symbol": "MAGN", "name": "ММК", "type": "stock", "market": "MOEX" },
+  { "symbol": "CHMF", "name": "Северсталь", "type": "stock", "market": "MOEX" },
+  { "symbol": "SNGS", "name": "Сургутнефтегаз", "type": "stock", "market": "MOEX" },
+  { "symbol": "MMZ5", "name": "Фьючерс MOEX MMZ5", "type": "future", "market": "FORTS" },
+  { "symbol": "GDH6", "name": "Фьючерс на золото GDH6", "type": "future", "market": "FORTS" }
+]
