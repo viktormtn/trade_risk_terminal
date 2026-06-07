@@ -1014,6 +1014,34 @@ select:focus {
   white-space: nowrap;
 }
 
+.storage-controls {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+  max-width: 560px;
+  min-width: 0;
+}
+
+.storage-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.storage-actions button {
+  min-height: 30px;
+  padding: 0 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.storage-status {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.25;
+}
+
 .modal {
   width: min(520px, calc(100vw - 36px));
   padding: 0;
@@ -1226,6 +1254,19 @@ select:focus {
 
   .storage-path {
     max-width: 100%;
+  }
+
+  .storage-controls {
+    justify-items: stretch;
+    max-width: 100%;
+  }
+
+  .storage-actions {
+    justify-content: stretch;
+  }
+
+  .storage-actions button {
+    flex: 1;
   }
 }
 

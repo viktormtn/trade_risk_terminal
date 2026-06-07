@@ -1,7 +1,15 @@
 const path = require("node:path");
 const fs = require("node:fs");
-const { app, BrowserWindow, ipcMain } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain } = require("electron");
 const { createStore } = require("./store");
+const {
+  dataFilePathForDirectory,
+  defaultDataFilePath,
+  pathsEqual,
+  readConfiguredDataFilePath,
+  storageMeta,
+  writeStorageConfig,
+} = require("./storage-path");
 const {
   buildConfig,
   calculateStockPosition,
@@ -30,6 +38,10 @@ const MOEX_FETCH_HEADERS = {
 
 let store;
 let tickerRefreshPromise = null;
+
+function userDataPath() {
+  return app.getPath("userData");
+}
 
 function nowIso() {
   return new Date().toISOString();
@@ -209,6 +221,17 @@ function tickerCatalogFromState(state) {
   }
 
   return readBundledTickers();
+}
+
+function getHydratedState() {
+  const state = store.read();
+  return {
+    ...state,
+    tickers: tickerCatalogFromState(state),
+    trades: state.trades.map(mapTrade),
+    recentTickers: Array.isArray(state.recentTickers) ? state.recentTickers : [],
+    ...storageMeta(userDataPath(), store.filePath),
+  };
 }
 
 function shouldRefreshTickerCatalog(state, force = false) {
@@ -438,21 +461,93 @@ function createWindow() {
   }
 }
 
+async function chooseStorageSwitchMode(targetFilePath, ownerWindow) {
+  if (!fs.existsSync(targetFilePath)) {
+    return "copy-current";
+  }
+
+  const result = await dialog.showMessageBox(ownerWindow, {
+    type: "question",
+    title: "Файл данных уже существует",
+    message: "В выбранной папке уже есть журнал Trade Risk Manager.",
+    detail: "Можно открыть существующий файл или заменить его текущим журналом и настройками.",
+    buttons: ["Использовать существующий", "Скопировать текущие данные", "Отмена"],
+    defaultId: 1,
+    cancelId: 2,
+    noLink: true,
+  });
+
+  if (result.response === 0) {
+    return "use-existing";
+  }
+
+  if (result.response === 1) {
+    return "copy-current";
+  }
+
+  return "cancel";
+}
+
+async function switchStoragePath(targetFilePath, ownerWindow) {
+  if (pathsEqual(targetFilePath, store.filePath)) {
+    return {
+      canceled: false,
+      state: getHydratedState(),
+    };
+  }
+
+  const mode = await chooseStorageSwitchMode(targetFilePath, ownerWindow);
+  if (mode === "cancel") {
+    return {
+      canceled: true,
+      state: getHydratedState(),
+    };
+  }
+
+  if (mode === "copy-current") {
+    const currentState = store.read();
+    const targetStore = createStore(targetFilePath);
+    targetStore.write(currentState);
+  }
+
+  writeStorageConfig(userDataPath(), targetFilePath);
+  store = createStore(targetFilePath);
+  tickerRefreshPromise = null;
+
+  return {
+    canceled: false,
+    state: getHydratedState(),
+  };
+}
+
 function registerIpc() {
   ipcMain.handle("app:getTickers", async () => getTickerCatalog());
 
   ipcMain.handle("app:refreshTickers", async () => getTickerCatalog({ force: true }));
 
-  ipcMain.handle("app:getState", () => {
-    const state = store.read();
-    return {
-      ...state,
-      tickers: tickerCatalogFromState(state),
-      trades: state.trades.map(mapTrade),
-      recentTickers: Array.isArray(state.recentTickers) ? state.recentTickers : [],
-      storagePath: store.filePath,
-    };
+  ipcMain.handle("app:getState", () => getHydratedState());
+
+  ipcMain.handle("app:selectStorageDirectory", async (event) => {
+    const ownerWindow = BrowserWindow.fromWebContents(event.sender);
+    const result = await dialog.showOpenDialog(ownerWindow, {
+      title: "Выберите папку для журнала и настроек",
+      buttonLabel: "Выбрать папку",
+      properties: ["openDirectory", "createDirectory"],
+    });
+
+    if (result.canceled || !result.filePaths.length) {
+      return {
+        canceled: true,
+        state: getHydratedState(),
+      };
+    }
+
+    return switchStoragePath(dataFilePathForDirectory(result.filePaths[0]), ownerWindow);
   });
+
+  ipcMain.handle("app:resetStorageDirectory", async (event) => (
+    switchStoragePath(defaultDataFilePath(userDataPath()), BrowserWindow.fromWebContents(event.sender))
+  ));
 
   ipcMain.handle("app:setConfig", (_event, payload) => {
     const config = buildConfig(payload.deposit, payload.riskPercent);
@@ -593,7 +688,7 @@ function registerIpc() {
 }
 
 app.whenReady().then(() => {
-  store = createStore(path.join(app.getPath("userData"), "risk-manager-data.json"));
+  store = createStore(readConfiguredDataFilePath(userDataPath()));
   registerIpc();
   createWindow();
 

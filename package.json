@@ -6,9 +6,54 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node tests/risk.test.js"
+    "test": "node tests/risk.test.js && node tests/storage-path.test.js",
+    "pack": "electron-builder --dir --publish never",
+    "dist": "electron-builder --win nsis --publish never",
+    "release:win": "npm test && npm run dist"
   },
   "devDependencies": {
-    "electron": "^42.3.0"
+    "electron": "^42.3.0",
+    "electron-builder": "^26.15.0"
+  },
+  "build": {
+    "appId": "com.viktormtn.trade-risk-terminal",
+    "productName": "Trade Risk Terminal",
+    "artifactName": "TradeRiskTerminal-Setup-${version}.${ext}",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "data/**/*",
+      "electron/**/*",
+      "renderer/**/*",
+      "src/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Trade Risk Terminal",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "viktormtn",
+        "repo": "trade_risk_terminal"
+      }
+    ]
   }
 }

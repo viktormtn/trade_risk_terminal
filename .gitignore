@@ -29,6 +29,8 @@ pnpm-debug.log*
 # Electron/user data accidentally created in the project
 risk-manager-data.json
 risk-manager-data.json.*
+storage-config.json
+storage-config.json.*
 *.broken
 *.tmp
 

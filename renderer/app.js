@@ -12,6 +12,7 @@ const state = {
   priceRequestId: 0,
   journalFilter: "all",
   activeView: "planning",
+  storage: null,
 };
 
 const elements = {
@@ -58,6 +59,9 @@ const elements = {
   journalFilterButtons: document.querySelectorAll("[data-journal-filter]"),
   openCountLabel: document.querySelector("#openCountLabel"),
   storagePath: document.querySelector("#storagePath"),
+  selectStorageBtn: document.querySelector("#selectStorageBtn"),
+  resetStorageBtn: document.querySelector("#resetStorageBtn"),
+  storageStatus: document.querySelector("#storageStatus"),
   closeDialog: document.querySelector("#closeDialog"),
   closeTitle: document.querySelector("#closeTitle"),
   closeForm: document.querySelector("#closeForm"),
@@ -659,6 +663,16 @@ function renderTrades() {
     : "<div class=\"empty\">По выбранному фильтру сделок нет.</div>";
 }
 
+function renderStorageInfo(storage) {
+  state.storage = storage;
+  elements.storagePath.textContent = storage.storagePath;
+  elements.storagePath.title = storage.storagePath;
+  elements.storageStatus.textContent = storage.isDefaultStorage
+    ? "Используется стандартная папка Electron."
+    : "Используется выбранная пользователем папка.";
+  elements.resetStorageBtn.disabled = Boolean(storage.isDefaultStorage);
+}
+
 function tradeCountLabel(count) {
   const lastTwoDigits = count % 100;
   const lastDigit = count % 10;
@@ -763,18 +777,39 @@ async function loadTickers() {
   renderTickerSuggestions();
 }
 
-async function loadState() {
-  const appState = await window.riskApi.getState();
+function applyAppState(appState) {
   if (Array.isArray(appState.tickers) && appState.tickers.length) {
     state.tickers = appState.tickers;
   }
   state.recentTickers = Array.isArray(appState.recentTickers) ? appState.recentTickers : [];
   state.config = appState.config;
   state.trades = appState.trades;
-  elements.storagePath.textContent = appState.storagePath;
+  renderStorageInfo({
+    storagePath: appState.storagePath,
+    storageDirectory: appState.storageDirectory,
+    defaultStoragePath: appState.defaultStoragePath,
+    storageConfigPath: appState.storageConfigPath,
+    isDefaultStorage: appState.isDefaultStorage,
+  });
   renderConfig();
   renderRecentTickers();
   renderTrades();
+}
+
+async function loadState() {
+  applyAppState(await window.riskApi.getState());
+}
+
+async function applyStorageResult(result, message) {
+  if (!result || result.canceled) {
+    return;
+  }
+
+  applyAppState(result.state);
+  state.currentCalculation = null;
+  renderInstrumentMode();
+  await calculate();
+  showToast(message);
 }
 
 function closePnlPreview(trade, closePrice, quantity) {
@@ -995,6 +1030,30 @@ async function init() {
       elements.refreshTickersBtn.disabled = false;
       elements.refreshTickersBtn.classList.remove("loading");
       elements.refreshTickersBtn.textContent = "⟳";
+    }
+  });
+
+  elements.selectStorageBtn.addEventListener("click", async () => {
+    elements.selectStorageBtn.disabled = true;
+    try {
+      const result = await window.riskApi.selectStorageDirectory();
+      await applyStorageResult(result, "Путь хранения обновлён");
+    } catch (error) {
+      showToast(error.message);
+    } finally {
+      elements.selectStorageBtn.disabled = false;
+    }
+  });
+
+  elements.resetStorageBtn.addEventListener("click", async () => {
+    elements.resetStorageBtn.disabled = true;
+    try {
+      const result = await window.riskApi.resetStorageDirectory();
+      await applyStorageResult(result, "Возвращён стандартный путь хранения");
+    } catch (error) {
+      showToast(error.message);
+    } finally {
+      elements.resetStorageBtn.disabled = Boolean(state.storage?.isDefaultStorage);
     }
   });
 

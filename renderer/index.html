@@ -184,7 +184,14 @@
                     <button type="button" data-journal-filter="open">Открытые</button>
                     <button type="button" data-journal-filter="closed">Закрытые</button>
                   </div>
-                  <span id="storagePath" class="storage-path"></span>
+                  <div class="storage-controls">
+                    <span id="storagePath" class="storage-path"></span>
+                    <div class="storage-actions">
+                      <button id="selectStorageBtn" type="button">Выбрать папку</button>
+                      <button id="resetStorageBtn" type="button">Стандартный путь</button>
+                    </div>
+                    <span id="storageStatus" class="storage-status"></span>
+                  </div>
                 </div>
               </div>
               <div id="journalList" class="journal-list"></div>

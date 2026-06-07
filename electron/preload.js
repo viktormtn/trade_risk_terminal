@@ -4,6 +4,8 @@ contextBridge.exposeInMainWorld("riskApi", {
   getTickers: () => ipcRenderer.invoke("app:getTickers"),
   refreshTickers: () => ipcRenderer.invoke("app:refreshTickers"),
   getState: () => ipcRenderer.invoke("app:getState"),
+  selectStorageDirectory: () => ipcRenderer.invoke("app:selectStorageDirectory"),
+  resetStorageDirectory: () => ipcRenderer.invoke("app:resetStorageDirectory"),
   setConfig: (payload) => ipcRenderer.invoke("app:setConfig", payload),
   calculateTrade: (payload) => ipcRenderer.invoke("app:calculateTrade", payload),
   saveTrade: (payload) => ipcRenderer.invoke("app:saveTrade", payload),
